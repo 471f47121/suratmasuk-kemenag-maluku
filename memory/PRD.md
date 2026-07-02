@@ -21,11 +21,16 @@ Referensi UI: sistem PTSP Kemenag Maluku (Kanwil Kemenag Prov. Maluku) — tema 
 - Surat Masuk: CRUD lengkap + auto No. Agenda, upload lampiran PDF/gambar via Object Storage
 - Surat Keluar: CRUD lengkap
 - Disposisi: buat disposisi dari surat masuk dengan checkbox multi-select 9 Bidang + 9 Tim Kerja
-- Lembar Disposisi cetak: kop resmi Kemenag, tabel metadata, isi disposisi, daftar Diteruskan Kepada bertanda centang, print A4 landscape/portrait via `window.print()`
+- Lembar Disposisi cetak: kop resmi Kemenag, tabel metadata, isi disposisi, daftar Diteruskan Kepada bertanda centang, print A4
 - Buku Agenda: rekap surat masuk dengan filter bulan & search
 - Galeri File: grid preview lampiran (PDF & image)
 - Manajemen User (admin): CRUD user + assign bidang
-- Manajemen Bidang & Tim Kerja (admin): CRUD 18 item terseed (Kabag TU, Kabid Madrasah, Pakis, Bimas Islam/Kristen, Pembimas Katolik/Hindu/Buddha, Sekretariat + 9 Tim Kerja)
+- Manajemen Bidang & Tim Kerja (admin): CRUD 18 item terseed
+
+## Added (7 Feb 2026)
+- **Detail Disposisi** (`/disposisi/:id`): info surat, badge Diteruskan Kepada, form Tambah Tindak Lanjut (Bidang + Status + Catatan), Timeline riwayat tindak lanjut per Bidang/Tim dengan status Diproses/Selesai/Ditolak
+- **Notifikasi in-app**: bell icon di navbar dengan badge unread. Auto-create saat surat masuk baru (untuk admin+pimpinan), disposisi baru (untuk staff bidang terkait + admin), tindak lanjut baru (untuk admin+pimpinan). Polling 30 detik. Click item = mark read + navigasi
+- **Export Buku Agenda**: tombol Excel (openpyxl, header hijau Kemenag) & PDF (reportlab, landscape A4) dengan filter bulan
 
 ## Test Credentials
 - admin@kemenag.go.id / admin123
