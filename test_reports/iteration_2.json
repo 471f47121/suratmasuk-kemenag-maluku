@@ -1,0 +1,27 @@
+{
+  "summary": "Iteration 2 — Tested 3 new features (NotificationBell, DisposisiDetail + Tindak Lanjut, Buku Agenda Export). All backend endpoints return 200 and all core UI flows work end-to-end.",
+  "tested_scope": ["frontend", "backend", "integration"],
+  "passed": [
+    "Backend: POST /api/auth/login returns token (admin)",
+    "Backend: GET /api/notifications returns {items, unread}",
+    "Backend: POST /api/notifications/read-all returns 200",
+    "Backend: GET /api/disposisi/{id}/tindak-lanjut returns 200",
+    "Backend: POST /api/disposisi/{id}/tindak-lanjut with {bidang_id, status, catatan} creates item and returns full object",
+    "Backend: DELETE /api/tindak-lanjut/{id} returns 200 (admin)",
+    "Backend: GET /api/buku-agenda/export?format=xlsx returns 200, size=5330 bytes",
+    "Backend: GET /api/buku-agenda/export?format=pdf returns 200, size=2339 bytes",
+    "Frontend: Login and navbar shows data-testid='notif-bell'",
+    "Frontend: Bell popover opens on click",
+    "Frontend: Disposisi list shows both btn-view-disp-{id} (Eye) and btn-print-disp-{id} (Printer) buttons per row (2/2 found)",
+    "Frontend: Clicking Eye navigates to /disposisi/:id and disposisi-detail-page renders",
+    "Frontend: Add Tindak Lanjut form works — select-tl-bidang (4 options), select-tl-status (3 options), input-tl-catatan, btn-save-tl. Item appears in timeline (tl-item present)",
+    "Frontend: Buku Agenda btn-export-xlsx and btn-export-pdf trigger file download (buku-agenda-all.xlsx, buku-agenda-all.pdf) with success toast 'File berhasil diunduh'"
+  ],
+  "failed": [],
+  "action_items": [
+    "INFO (not a bug): btn-read-all is conditionally rendered only when unread>0. During test unread=0 so the button was absent. This appears to be intentional UX; if 'Tandai semua dibaca' should always show, consider unconditional render."
+  ],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true
+}

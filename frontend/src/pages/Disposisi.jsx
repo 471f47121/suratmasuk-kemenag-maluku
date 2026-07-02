@@ -109,6 +109,9 @@ export default function Disposisi() {
                     <TableCell className="max-w-[200px]"><div className="text-xs text-slate-600 line-clamp-2">{names.join(", ") || "-"}</div></TableCell>
                     <TableCell className="text-xs">{d.created_by_name}</TableCell>
                     <TableCell className="text-right space-x-1">
+                      <Button size="sm" variant="ghost" data-testid={`btn-view-disp-${d.id}`} onClick={() => navigate(`/disposisi/${d.id}`)}>
+                        <Eye className="w-4 h-4" />
+                      </Button>
                       <Button size="sm" variant="ghost" data-testid={`btn-print-disp-${d.id}`} onClick={() => navigate(`/disposisi/${d.id}/print`)}>
                         <Printer className="w-4 h-4" />
                       </Button>

@@ -10,6 +10,7 @@ import SuratMasuk from "@/pages/SuratMasuk";
 import SuratKeluar from "@/pages/SuratKeluar";
 import Disposisi from "@/pages/Disposisi";
 import LembarDisposisi from "@/pages/LembarDisposisi";
+import DisposisiDetail from "@/pages/DisposisiDetail";
 import BukuAgenda from "@/pages/BukuAgenda";
 import GaleriFile from "@/pages/GaleriFile";
 import Users from "@/pages/Users";
@@ -36,6 +37,7 @@ function App() {
             <Route path="surat-masuk" element={<SuratMasuk />} />
             <Route path="surat-keluar" element={<SuratKeluar />} />
             <Route path="disposisi" element={<Disposisi />} />
+            <Route path="disposisi/:id" element={<DisposisiDetail />} />
             <Route path="buku-agenda" element={<BukuAgenda />} />
             <Route path="galeri-file" element={<GaleriFile />} />
             <Route path="users" element={<Protected roles={["admin"]}><Users /></Protected>} />

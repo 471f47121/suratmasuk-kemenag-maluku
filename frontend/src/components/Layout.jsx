@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { User, LogOut, ChevronDown, LayoutDashboard, Mail, Send, FileText, BookOpen, FolderOpen, Users as UsersIcon, Building2 } from "lucide-react";
+import NotificationBell from "@/components/NotificationBell";
 
 const KEMENAG_LOGO = "https://upload.wikimedia.org/wikipedia/commons/f/f2/Lambang_Kementerian_Agama.svg";
 
@@ -60,7 +61,9 @@ export default function Layout() {
               <NavItem to="/galeri-file" testid="nav-galeri-file"><FolderOpen className="inline w-4 h-4 mr-1" /> Galeri File</NavItem>
             </div>
 
-            <DropdownMenu>
+            <div className="flex items-center gap-1">
+              <NotificationBell />
+              <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" data-testid="user-menu" className="text-white hover:bg-kemenag-dark/60 hover:text-white">
                   <User className="w-4 h-4 mr-1" />
@@ -91,6 +94,7 @@ export default function Layout() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            </div>
           </div>
 
           {/* mobile nav */}

@@ -14,7 +14,8 @@ from datetime import datetime, timezone, timedelta
 from typing import List, Optional
 
 from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends, UploadFile, File, Form, Header, Query
-from fastapi.responses import Response as FastAPIResponse
+from fastapi.responses import Response as FastAPIResponse, StreamingResponse
+import io
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, Field, EmailStr
@@ -175,6 +176,11 @@ class DisposisiIn(BaseModel):
     tanggal_penyelesaian: Optional[str] = ""
     bidang_ids: List[str] = []
     catatan: Optional[str] = ""
+
+class TindakLanjutIn(BaseModel):
+    bidang_id: str
+    catatan: str
+    status: str = "Diproses"  # Diproses | Selesai | Ditolak
 
 # ---------- Utility ----------
 def now_iso():
@@ -408,6 +414,18 @@ async def list_surat_masuk(user: dict = Depends(get_current_user)):
     items = await db.surat_masuk.find({}, {"_id": 0}).sort("created_at", -1).to_list(1000)
     return items
 
+async def notify_users(user_ids, msg, link, ntype="info"):
+    docs = [{
+        "id": str(uuid.uuid4()), "user_id": uid, "type": ntype,
+        "message": msg, "link": link, "read": False, "created_at": now_iso()
+    } for uid in user_ids]
+    if docs:
+        await db.notifications.insert_many(docs)
+
+async def notify_by_role(*roles, msg, link, ntype="info"):
+    uids = [u["id"] async for u in db.users.find({"role": {"$in": list(roles)}}, {"id": 1, "_id": 0})]
+    await notify_users(uids, msg, link, ntype)
+
 @api.post("/surat-masuk")
 async def create_surat_masuk(body: SuratMasukIn, user: dict = Depends(get_current_user)):
     doc = body.model_dump()
@@ -419,6 +437,9 @@ async def create_surat_masuk(body: SuratMasukIn, user: dict = Depends(get_curren
     doc["created_by"] = user["id"]
     doc["created_at"] = now_iso()
     await db.surat_masuk.insert_one(doc)
+    await notify_by_role("admin", "pimpinan",
+                          msg=f"Surat masuk baru: {body.perihal[:80]}",
+                          link="/surat-masuk", ntype="surat_masuk")
     return clean_doc(doc)
 
 @api.get("/surat-masuk/{sid}")
@@ -483,7 +504,137 @@ async def create_disposisi(body: DisposisiIn, user: dict = Depends(require_role(
     await db.disposisi.insert_one(doc)
     await db.surat_masuk.update_one({"id": body.surat_masuk_id},
                                     {"$set": {"status": "Sudah Didisposisi"}})
+    # Notify staff assigned to the selected bidang + all admins
+    if body.bidang_ids:
+        staff_uids = [u["id"] async for u in db.users.find(
+            {"bidang_id": {"$in": body.bidang_ids}}, {"id": 1, "_id": 0})]
+        await notify_users(staff_uids,
+                           f"Disposisi baru untuk Anda: {body.isi_disposisi[:80]}",
+                           f"/disposisi/{doc['id']}", "disposisi")
+    admin_uids = [u["id"] async for u in db.users.find({"role": "admin"}, {"id": 1, "_id": 0})]
+    await notify_users(admin_uids,
+                       f"Disposisi dibuat oleh {user['name']}",
+                       f"/disposisi/{doc['id']}", "disposisi")
     return clean_doc(doc)
+
+# ---------- Tindak Lanjut ----------
+@api.get("/disposisi/{did}/tindak-lanjut")
+async def list_tindak_lanjut(did: str, user: dict = Depends(get_current_user)):
+    items = await db.tindak_lanjut.find({"disposisi_id": did}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return items
+
+@api.post("/disposisi/{did}/tindak-lanjut")
+async def create_tindak_lanjut(did: str, body: TindakLanjutIn, user: dict = Depends(get_current_user)):
+    disp = await db.disposisi.find_one({"id": did})
+    if not disp:
+        raise HTTPException(404, "Disposisi tidak ditemukan")
+    doc = {
+        "id": str(uuid.uuid4()),
+        "disposisi_id": did,
+        "bidang_id": body.bidang_id,
+        "catatan": body.catatan,
+        "status": body.status,
+        "created_by": user["id"],
+        "created_by_name": user["name"],
+        "created_at": now_iso(),
+    }
+    await db.tindak_lanjut.insert_one(doc)
+    # Notify admins + pimpinan
+    await notify_by_role("admin", "pimpinan",
+                          msg=f"Tindak lanjut baru dari {user['name']}: {body.catatan[:60]}",
+                          link=f"/disposisi/{did}", ntype="tindak_lanjut")
+    return clean_doc(doc)
+
+@api.delete("/tindak-lanjut/{tid}")
+async def delete_tindak_lanjut(tid: str, user: dict = Depends(get_current_user)):
+    t = await db.tindak_lanjut.find_one({"id": tid})
+    if not t:
+        raise HTTPException(404, "Tidak ditemukan")
+    if user["role"] != "admin" and t["created_by"] != user["id"]:
+        raise HTTPException(403, "Forbidden")
+    await db.tindak_lanjut.delete_one({"id": tid})
+    return {"ok": True}
+
+# ---------- Notifications ----------
+@api.get("/notifications")
+async def list_notifs(user: dict = Depends(get_current_user)):
+    items = await db.notifications.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).limit(30).to_list(30)
+    unread = await db.notifications.count_documents({"user_id": user["id"], "read": False})
+    return {"items": items, "unread": unread}
+
+@api.post("/notifications/{nid}/read")
+async def mark_read(nid: str, user: dict = Depends(get_current_user)):
+    await db.notifications.update_one({"id": nid, "user_id": user["id"]}, {"$set": {"read": True}})
+    return {"ok": True}
+
+@api.post("/notifications/read-all")
+async def mark_all_read(user: dict = Depends(get_current_user)):
+    await db.notifications.update_many({"user_id": user["id"], "read": False}, {"$set": {"read": True}})
+    return {"ok": True}
+
+# ---------- Export Buku Agenda ----------
+@api.get("/buku-agenda/export")
+async def export_agenda(month: Optional[str] = None, format: str = "xlsx", user: dict = Depends(get_current_user)):
+    query = {}
+    if month:
+        query["tanggal_surat"] = {"$regex": f"^{month}"}
+    rows = await db.surat_masuk.find(query, {"_id": 0}).sort("tanggal_surat", 1).to_list(5000)
+
+    if format == "xlsx":
+        from openpyxl import Workbook
+        from openpyxl.styles import Font, PatternFill, Alignment
+        wb = Workbook(); ws = wb.active; ws.title = "Buku Agenda"
+        headers = ["No", "No. Agenda", "Tgl Terima", "Nomor Surat", "Tgl Surat", "Asal Surat", "Perihal", "Sifat", "Status"]
+        ws.append(headers)
+        for c in ws[1]:
+            c.font = Font(bold=True, color="FFFFFF")
+            c.fill = PatternFill("solid", fgColor="007D40")
+            c.alignment = Alignment(horizontal="center", vertical="center")
+        for i, r in enumerate(rows, 1):
+            ws.append([i, r.get("no_agenda", ""), (r.get("tanggal_diterima") or "")[:10],
+                       r.get("nomor_surat", ""), r.get("tanggal_surat", ""),
+                       r.get("asal_surat", ""), r.get("perihal", ""),
+                       r.get("sifat", ""), r.get("status", "")])
+        for col, w in zip("ABCDEFGHI", [5, 16, 12, 22, 12, 30, 40, 10, 20]):
+            ws.column_dimensions[col].width = w
+        buf = io.BytesIO(); wb.save(buf); buf.seek(0)
+        fname = f"buku-agenda-{month or 'all'}.xlsx"
+        return StreamingResponse(buf, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                 headers={"Content-Disposition": f'attachment; filename="{fname}"'})
+
+    # PDF
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib import colors
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=landscape(A4), leftMargin=20, rightMargin=20, topMargin=20, bottomMargin=20)
+    styles = getSampleStyleSheet()
+    title = Paragraph(f"<b>BUKU AGENDA SURAT MASUK</b><br/>Periode: {month or 'Semua'}", styles["Title"])
+    cell = ParagraphStyle("cell", parent=styles["BodyText"], fontSize=8, leading=10)
+    data = [["No", "No. Agenda", "Tgl Terima", "Nomor Surat", "Tgl Surat", "Asal Surat", "Perihal", "Sifat", "Status"]]
+    for i, r in enumerate(rows, 1):
+        data.append([str(i), r.get("no_agenda", ""), (r.get("tanggal_diterima") or "")[:10],
+                     r.get("nomor_surat", ""), r.get("tanggal_surat", ""),
+                     Paragraph(r.get("asal_surat", ""), cell),
+                     Paragraph(r.get("perihal", ""), cell),
+                     r.get("sifat", ""), r.get("status", "")])
+    tbl = Table(data, colWidths=[25, 70, 60, 90, 60, 130, 180, 45, 80], repeatRows=1)
+    tbl.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#007D40")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("ALIGN", (0, 0), (-1, 0), "CENTER"),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F1F5F9")]),
+    ]))
+    doc.build([title, Spacer(1, 10), tbl])
+    buf.seek(0)
+    fname = f"buku-agenda-{month or 'all'}.pdf"
+    return StreamingResponse(buf, media_type="application/pdf",
+                             headers={"Content-Disposition": f'attachment; filename="{fname}"'})
 
 @api.get("/disposisi/{did}/full")
 async def get_disposisi_full(did: str, user: dict = Depends(get_current_user)):
