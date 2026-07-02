@@ -1,0 +1,83 @@
+{
+  "theme": "LIGHT",
+  "archetype": "Archetype 4 (Swiss & High-Contrast) optimized for Government Enterprise",
+  "context": {
+    "domain": "Government Admin Dashboard (Sistem Surat Masuk & Disposisi)",
+    "tone": "Professional, authoritative, clean, and highly readable",
+    "primary_color_reference": "Kemenag Green"
+  },
+  "colors": {
+    "primary": {
+      "DEFAULT": "#007D40",
+      "foreground": "#FFFFFF",
+      "hover": "#006433"
+    },
+    "background": {
+      "app": "#F8FAFC",
+      "card": "#FFFFFF"
+    },
+    "text": {
+      "heading": "#0F172A",
+      "body": "#334155",
+      "muted": "#64748B"
+    },
+    "stat_cards": {
+      "cyan": "#06B6D4",
+      "green": "#10B981",
+      "orange": "#F97316",
+      "purple": "#8B5CF6"
+    },
+    "borders": "#E2E8F0"
+  },
+  "typography": {
+    "fonts": {
+      "headings": "Work Sans, sans-serif",
+      "body": "IBM Plex Sans, sans-serif"
+    },
+    "rules": {
+      "headings": "tracking-tight, high contrast",
+      "body": "leading-relaxed, optimized for data density in tables",
+      "data_labels": "uppercase, text-xs, tracking-[0.1em], font-semibold text-slate-500"
+    }
+  },
+  "layout_spacing": {
+    "grid_system": "Mode B (The Control Room Grid). Gap-4 to Gap-6 for tight data correlation.",
+    "container": "max-w-[1400px] mx-auto p-4 md:p-6 lg:p-8",
+    "corners": "rounded-lg (subtle roundness, max 8px for professional feel)",
+    "shadows": "shadow-sm for cards, shadow-md for modals/dropdowns. Avoid heavy drop shadows."
+  },
+  "components": {
+    "navbar": "Solid Kemenag Green background (#007D40) with white text. Minimalist links, user profile dropdown on the right.",
+    "welcome_banner": "Light green or gradient banner with the provided subtle white office architecture background overlay at 10-15% opacity.",
+    "stat_cards": "Solid background colors using the stat_cards palette. Text pure white. Large text-3xl font-bold values. Include simple lucide-react icons in the corner.",
+    "tables": "Shadcn UI tables. Clean borders (border-b), hover:bg-slate-50 rows. Left-aligned data, center-aligned action columns.",
+    "forms": "Use Shadcn Dialogs or Sheets for CRUD forms. Fields: Select (for Bidang/Tim Kerja), Input, Textarea, Calendar (for dates).",
+    "lembar_disposisi": "Print-specific component. Must emulate official A4 paper. White background, black text. Include Kemenag logo header, table grid for metadata, and multi-column checkbox list for Bidang/Tim Kerja."
+  },
+  "print_css": {
+    "instructions": "Use @media print or Tailwind 'print:' modifiers. print:bg-white print:text-black print:p-0. Hide navbar, sidebar, and all action buttons (print:hidden). Ensure grid for checkboxes uses print-friendly layout (e.g., page-break-inside: avoid)."
+  },
+  "icons_library": "lucide-react",
+  "testing": {
+    "data_testid": "MANDATORY. Add descriptive kebab-case data-testid to all buttons, links, table rows, and form inputs (e.g., data-testid='nav-beranda', data-testid='btn-add-surat')."
+  },
+  "media": {
+    "background_image": {
+      "url": "https://images.unsplash.com/photo-1531972111231-7482a960e109?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHwxfHxzdWJ0bGUlMjB3aGl0ZSUyMG9mZmljZSUyMGFyY2hpdGVjdHVyZXxlbnwwfHx8fDE3ODI5Njk5Njl8MA&ixlib=rb-4.1.0&q=85",
+      "usage": "Use as a background image with absolute positioning and low opacity (opacity-10 or opacity-20) inside the Welcome Banner or as a fixed page background if very subtle."
+    },
+    "kemenag_logo": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Lambang_Kementerian_Agama.svg",
+      "usage": "Use in the Navbar (small) and centered at the top of the Lembar Disposisi print view (large)."
+    }
+  },
+  "instructions_to_main_agent": [
+    "1. Initialize project with Tailwind and Shadcn UI (Table, Dialog, Form, Input, Select, Calendar, Tabs, Card, DropdownMenu).",
+    "2. Configure tailwind.config.js with the specified colors and fonts (Work Sans, IBM Plex Sans).",
+    "3. Build Layout: Green Navbar with navigation items (Beranda, Transaksi Surat, Buku Agenda, Galeri File).",
+    "4. Build Dashboard: Welcome Banner with subtle background image overlay, 4 Stat Cards (Cyan, Green, Orange, Purple), and Recharts (BarChart Triwulan, LineChart Tahunan).",
+    "5. Build robust mock data for Surat Masuk, Surat Keluar, and Disposisi to populate the tables.",
+    "6. Build Lembar Disposisi feature: Create a specialized view styled explicitly for printing (A4 dimensions, official Kemenag layout with Bidang & Tim Kerja checkbox list). Wrap print trigger in a 'Cetak' button.",
+    "7. Ensure every interactive element has a data-testid attribute."
+  ]
+}
