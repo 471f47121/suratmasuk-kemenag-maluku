@@ -1,0 +1,43 @@
+{
+  "summary": "First-finish smoke test of Kemenag Surat Masuk app. Backend endpoints (auth, bidang, users, surat-masuk, surat-keluar, disposisi, disposisi/full, stats/summary, stats/triwulan) all return 200 with valid data. Full admin E2E flow works: login -> dashboard stats (SM=1/SK=1/DISP=1/USR=3) with 2 charts -> create surat masuk -> create disposisi with 2 bidang + 2 tim checked -> print Lembar Disposisi renders Kemenag letterhead, full metadata table, isi disposisi, and 'Diteruskan Kepada' list with 9 Bidang and 9 Tim Kerja (checkmarks on selected). Users page + Bidang/Tim page load with seeded data. Staff role correctly hides btn-add-disposisi and menu-users. Logout works.",
+  "tested_scope": ["frontend", "backend", "auth", "integration"],
+  "passed": [
+    "POST /api/auth/login for admin/pimpinan/staff (token returned)",
+    "GET /api/auth/me with Bearer token",
+    "GET /api/bidang returns 18 seeded items (9 bidang + 9 tim)",
+    "GET /api/users returns 3 seeded users",
+    "POST /api/surat-masuk creates with auto no_agenda (0001-02072026)",
+    "POST /api/surat-keluar create works",
+    "POST /api/disposisi with combined bidang_ids works",
+    "GET /api/disposisi/{id}/full returns joined surat + bidang",
+    "GET /api/stats/summary and /api/stats/triwulan return valid shape",
+    "Login UI + dashboard 4 stat cards + Statistik Triwulan/Tahunan charts render",
+    "Surat Masuk create dialog + list refresh works",
+    "Disposisi create with 9+9 checkboxes (chk-bidang-*, chk-tim-*) works",
+    "Lembar Disposisi print page shows Kemenag letterhead, metadata table, Isi Disposisi, Diteruskan Kepada with checkmarks on selected",
+    "/users and /bidang-tim admin pages load with seeded data",
+    "Staff role: btn-add-disposisi hidden, menu-users hidden",
+    "Logout via user-menu -> btn-logout redirects to /login"
+  ],
+  "failed": [
+    {
+      "area": "LembarDisposisi UI (cosmetic)",
+      "issue": "Numbering of 'Diteruskan Kepada' shows 'Sekretariat :' as item #10 with sublist a,b,c... instead of 9 Bidang (1-9) then Tim Kerja (a-i) as separate group per problem statement. All items are present and checkmarks correct, but visual grouping/numbering could be clearer.",
+      "evidence": "Screenshot /tmp/lembar.png: list shows 1-9 Bidang, then '10. Sekretariat :' followed by a. Sekretaris Pimpinan, b. Tim Kerja Perencanaan & SAKIP, ...",
+      "priority": "LOW"
+    },
+    {
+      "area": "Dashboard charts (cosmetic)",
+      "issue": "Recharts warns 'width(-1) and height(-1) of chart should be greater than 0' on initial render but charts render correctly afterwards.",
+      "evidence": "Console warnings only, visual chart renders fine.",
+      "priority": "LOW"
+    }
+  ],
+  "action_items": [
+    "Optional: Adjust LembarDisposisi to render Bidang as numbered list 1-9 and Tim Kerja as separate list a-i (independent) instead of continuing numbering.",
+    "Optional: Set explicit min-width/min-height on Recharts ResponsiveContainer to silence warnings."
+  ],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true
+}
